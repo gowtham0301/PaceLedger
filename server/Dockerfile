@@ -2,6 +2,9 @@
 # Use lightweight Node.js image
 FROM node:22-alpine
 
+# Upgrade Alpine packages to patched versions
+RUN apk upgrade --no-cache
+
 # Set working directory
 WORKDIR /app
 
