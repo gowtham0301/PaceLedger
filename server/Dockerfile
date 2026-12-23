@@ -8,6 +8,9 @@ WORKDIR /app
 # Set production environment
 ENV NODE_ENV=production
 
+# Update npm to the latest compatible major version
+RUN npm install --global npm@11
+
 # Copy dependency files
 COPY package*.json ./
 
