@@ -15,7 +15,10 @@ RUN npm install --global npm@11
 COPY package*.json ./
 
 # Install production dependencies
-RUN npm ci --omit=dev
+RUN npm ci --omit=dev \
+    && rm -rf /usr/local/lib/node_modules/npm \
+              /usr/local/bin/npm \
+              /usr/local/bin/npx
 
 # Copy application source with correct ownership
 COPY --chown=node:node . .
