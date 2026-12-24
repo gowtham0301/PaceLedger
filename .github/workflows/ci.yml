@@ -10,6 +10,9 @@ on:
     branches:
       - devops/dockerize
 
+permissions:
+  contents: read
+
 jobs:
   frontend-build:
     name: Frontend Build
@@ -70,7 +73,7 @@ jobs:
         run: docker compose config --quiet
 
       - name: Build Docker images
-        run: docker compose build
+        run: docker compose build --pull
 
   security-scan:
     name: Trivy Security Scan
@@ -82,7 +85,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Build Docker images
-        run: docker compose build
+        run: docker compose build --pull
 
       - name: Scan backend image
         uses: aquasecurity/trivy-action@v0.36.0
