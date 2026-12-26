@@ -61,6 +61,29 @@ jobs:
         run: |
           find . -path './node_modules' -prune -o -name '*.js' -type f -print0 | xargs -0 -n1 node --check
 
+  terraform-check:
+    name: Terraform Validation
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+
+      - name: Terraform Format Check
+        working-directory: terraform
+        run: terraform fmt -check -recursive
+
+      - name: Terraform Init
+        working-directory: terraform
+        run: terraform init -backend=false
+
+      - name: Terraform Validate
+        working-directory: terraform
+        run: terraform validate
+
   docker-build:
     name: Docker Build
     runs-on: ubuntu-latest
@@ -114,6 +137,7 @@ jobs:
     needs:
       - frontend-build
       - backend-check
+      - terraform-check
       - docker-build
       - security-scan
 
@@ -133,6 +157,7 @@ jobs:
     needs:
       - frontend-build
       - backend-check
+      - terraform-check
       - docker-build
       - security-scan
       - deploy-staging
