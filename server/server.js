@@ -6,6 +6,7 @@ const mongoose = require('mongoose')
 const cors = require('cors')
 const logger = require('./utils/logger')
 const config = require('./config/env')
+const client = require('prom-client')
 
 const fitnessRoutes = require('./routes/fitness')
 const workoutRoutes = require('./routes/workouts')
@@ -14,6 +15,55 @@ const sleepRoutes = require('./routes/sleep')
 const weightRoutes = require('./routes/weight')
 
 const app = express()
+
+// Prometheus metrics
+const register = new client.Registry()
+
+client.collectDefaultMetrics({
+  register,
+  prefix: 'paceledger_'
+})
+
+const httpRequestsTotal = new client.Counter({
+  name: 'paceledger_http_requests_total',
+  help: 'Total number of HTTP requests',
+  labelNames: ['method', 'route', 'status_code'],
+  registers: [register]
+})
+
+const httpRequestDuration = new client.Histogram({
+  name: 'paceledger_http_request_duration_seconds',
+  help: 'HTTP request duration in seconds',
+  labelNames: ['method', 'route', 'status_code'],
+  buckets: [0.1, 0.3, 0.5, 1, 2, 5],
+  registers: [register]
+})
+
+// Collect HTTP request metrics
+app.use((req, res, next) => {
+  const start = process.hrtime.bigint()
+
+  res.on('finish', () => {
+    if (req.path === '/metrics') return
+
+    const duration = Number(process.hrtime.bigint() - start) / 1e9
+    const route = req.route?.path
+      ? `${req.baseUrl}${req.route.path}`
+      : req.path
+
+    const labels = {
+      method: req.method,
+      route,
+      status_code: String(res.statusCode)
+    }
+
+    httpRequestsTotal.inc(labels)
+    httpRequestDuration.observe(labels, duration)
+  })
+
+  next()
+})
+
 const PORT = config.port
 
 // Request logging middleware
@@ -60,6 +110,12 @@ app.get('/api/health', (req, res) => {
     uptime: process.uptime(),
     timestamp: new Date().toISOString()
   })
+})
+
+// Prometheus metrics endpoint
+app.get('/metrics', async (req, res) => {
+  res.set('Content-Type', register.contentType)
+  res.end(await register.metrics())
 })
 
 // API routes
